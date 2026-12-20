@@ -5,41 +5,65 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="version" content="1.2">
     <title>그림 기억력 게임 - 랭킹 시스템 (v1.2)</title>
+    <!-- Lucide Icons & Tailwind CSS -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        * { -webkit-tap-highlight-color: transparent; }
-
-        /* 카드 뒤집기 3D 애니메이션 */
-        .perspective { perspective: 1000px; }
-        .card-inner {
-            position: relative; width: 100%; height: 100%;
-            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-            transform-style: preserve-3d; cursor: pointer;
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
-        .card-inner.flipped { transform: rotateY(180deg); }
+        /* 카드 뒤집기 3D 애니메이션 */
+        .perspective {
+            perspective: 1000px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .card-inner.flipped {
+            transform: rotateY(180deg);
+        }
         .card-front, .card-back {
-            position: absolute; inset: 0; width: 100%; height: 100%;
-            backface-visibility: hidden; -webkit-backface-visibility: hidden;
-            display: flex; align-items: center; justify-content: center;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             border-radius: 0.75rem;
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
         }
-        .card-front { background: #fff; border: 2px solid #e2e8f0; transform: rotateY(180deg); }
-        .card-back { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #fff; }
-        .matched { opacity: 0.55; cursor: default; transition: opacity 0.3s ease; }
-        .matched .card-front { border-color: #6ee7b7; }
-
-        /* 모달은 JS에서 display를 직접 제어 */
-        #modal { display: none; }
-        #modal.open { display: flex; }
+        .card-front {
+            background-color: #ffffff;
+            border: 2px solid #e2e8f0;
+            transform: rotateY(180deg);
+        }
+        .card-back {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+        .matched {
+            opacity: 0.55;
+            cursor: default;
+            transition: opacity 0.3s ease;
+        }
+        /* 모바일 터치 하이라이트 제거 */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col items-center p-4 select-none text-slate-800">
 
-    <!-- 1. 로그인 화면 -->
+    <!-- 1. 로그인 및 초기 화면 -->
     <div id="login-screen" class="w-full max-w-md bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-slate-100 mt-4 sm:mt-8">
         <div class="text-center mb-6">
             <div class="inline-flex p-3.5 bg-blue-100 rounded-2xl mb-3">
@@ -49,49 +73,54 @@
                 <h1 class="text-2xl font-bold text-slate-800">기억력 게임 랭킹전</h1>
                 <span class="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">v1.2</span>
             </div>
-            <p class="text-slate-500 text-sm mt-1">학번과 이름을 입력하고 최고 기록에 도전하세요!</p>
+            <p class="text-slate-500 text-sm mt-1">조와 이름을 입력하고 최고 기록에 도전하세요!</p>
         </div>
 
-        <form id="login-form" class="space-y-4" autocomplete="off">
+        <div class="space-y-4">
             <div>
-                <label for="user-student-id" class="block text-sm font-semibold text-slate-700 mb-1">학번</label>
-                <input type="text" id="user-student-id" placeholder="예: 20301" inputmode="numeric" maxlength="10"
+                <label for="user-team" class="block text-sm font-semibold text-slate-700 mb-1">조</label>
+                <input type="text" id="user-team" placeholder="예: 1" 
                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
             </div>
             <div>
                 <label for="user-name" class="block text-sm font-semibold text-slate-700 mb-1">이름</label>
-                <input type="text" id="user-name" placeholder="이름을 입력하세요" maxlength="20"
+                <input type="text" id="user-name" placeholder="이름을 입력하세요" 
                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
             </div>
-
+            
+            <!-- 입력 오류 안내 메시지 (alert 대체) -->
             <p id="login-error" class="text-red-500 text-xs text-center hidden font-medium bg-red-50 py-2 rounded-lg">
-                학번과 이름을 모두 입력해 주세요.
+                조와 이름을 모두 입력해 주세요.
             </p>
 
-            <button type="submit"
+            <button onclick="startGame()" 
                     class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-all shadow-md active:scale-95">
                 게임 시작하기
             </button>
-        </form>
+        </div>
 
+        <!-- 첫 화면 명예의 전당 미리보기 -->
         <div class="mt-7 pt-5 border-t border-slate-100">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                     <i data-lucide="medal" class="w-4 h-4 text-yellow-500"></i> 현재 명예의 전당 (Top 5)
                 </h3>
-                <button id="clear-btn" type="button" class="text-[11px] text-slate-400 hover:text-red-500 transition-colors">
+                <button onclick="clearRankings()" class="text-[11px] text-slate-400 hover:text-red-500 transition-colors">
                     기록 초기화
                 </button>
             </div>
-            <div id="login-ranking-list" class="space-y-1.5 text-sm"></div>
+            <div id="login-ranking-list" class="space-y-1.5 text-sm">
+                <!-- 순위 목록 동적 렌더링 -->
+            </div>
         </div>
     </div>
 
-    <!-- 2. 게임 화면 -->
-    <div id="game-section" class="hidden w-full max-w-md flex-col gap-4 my-auto">
+    <!-- 2. 메인 게임 화면 -->
+    <div id="game-section" class="hidden w-full max-w-md flex flex-col gap-4 my-auto">
+        <!-- 상단 플레이어 정보 바 -->
         <div class="flex justify-between items-center bg-white px-4 py-3 rounded-xl shadow-sm border border-slate-200">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs">
                     <i data-lucide="user" class="w-4 h-4"></i>
                 </div>
                 <div>
@@ -100,17 +129,20 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <button id="sound-toggle-btn" type="button" title="음성 안내 켜기/끄기"
-                        class="p-1.5 rounded-lg bg-slate-100 text-blue-600 hover:bg-blue-50 transition-colors"></button>
-                <button data-action="reset" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors">
+                <button id="sound-toggle-btn" onclick="toggleSound()" title="음성 안내 켜기/끄기"
+                        class="p-1.5 rounded-lg bg-slate-100 text-blue-600 hover:bg-blue-50 transition-colors">
+                    <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button onclick="resetGame()" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 px-2.5 py-1.5 rounded-lg transition-colors">
                     다시 시작
                 </button>
-                <button data-action="exit" type="button" class="text-xs text-slate-400 hover:text-red-500 underline">
+                <button onclick="exitGame()" class="text-xs text-slate-400 hover:text-red-500 underline">
                     나가기
                 </button>
             </div>
         </div>
-
+        
+        <!-- 게임 현황판 (시도 횟수, 맞춘 짝, 경과 시간) -->
         <div class="grid grid-cols-3 bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 divide-x divide-slate-100">
             <div class="text-center">
                 <p class="text-[11px] text-slate-400 font-semibold">시도 횟수</p>
@@ -126,8 +158,12 @@
             </div>
         </div>
 
-        <div id="game-board" class="grid grid-cols-4 gap-2.5 sm:gap-3 w-full aspect-square"></div>
+        <!-- 4x4 카드 보드 -->
+        <div id="game-board" class="grid grid-cols-4 gap-2.5 sm:gap-3 w-full aspect-square">
+            <!-- 카드 동적 생성 -->
+        </div>
 
+        <!-- 실시간 명예의 전당 -->
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
             <div class="flex items-center justify-between mb-2.5">
                 <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
@@ -135,440 +171,504 @@
                 </h3>
                 <span class="text-[11px] font-medium text-slate-400">Ver 1.2</span>
             </div>
-            <div id="ranking-list" class="space-y-1.5 text-sm"></div>
+            <div id="ranking-list" class="space-y-1.5 text-sm">
+                <!-- 순위 목록 동적 렌더링 -->
+            </div>
         </div>
     </div>
 
-    <!-- 3. 완료 모달 -->
-    <div id="modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-5 z-50">
-        <div class="bg-white rounded-2xl p-7 w-full max-w-sm text-center shadow-2xl">
+    <!-- 3. 게임 완료 모달 -->
+    <div id="modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-5 z-50">
+        <div class="bg-white rounded-2xl p-7 w-full max-w-sm text-center shadow-2xl transform transition-all">
             <div class="mb-4 inline-flex p-4 bg-yellow-100 rounded-full">
                 <i data-lucide="trophy" class="w-11 h-11 text-yellow-500"></i>
             </div>
             <h2 class="text-2xl font-bold text-slate-800 mb-1">기록 달성!</h2>
             <div id="final-stats" class="text-slate-600 mb-6"></div>
             <div class="flex flex-col gap-2.5">
-                <button data-action="reset" type="button" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 transition-colors shadow-md active:scale-95">
+                <button onclick="resetGame()" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 transition-colors shadow-md active:scale-95">
                     다시 도전하기
                 </button>
-                <button data-action="exit" type="button" class="w-full bg-slate-100 text-slate-700 font-semibold py-3 rounded-xl hover:bg-slate-200 transition-colors">
+                <button onclick="exitGame()" class="w-full bg-slate-100 text-slate-700 font-semibold py-3 rounded-xl hover:bg-slate-200 transition-colors">
                     처음 화면으로
                 </button>
             </div>
         </div>
     </div>
 
-<script>
-(() => {
-    'use strict';
+    <script>
+        // 앱 버전 정보 및 사용할 8쌍의 아이콘 목록
+        const APP_VERSION = '1.2';
+        const icons = ['apple', 'banana', 'cherry', 'grape', 'ghost', 'heart', 'star', 'sun'];
+        const STORAGE_KEY = 'memory_game_ranking_v1';
+        const apiKey = ""; // 런타임 환경 자동 주입
 
-    // ===== 설정 =====
-    const APP_VERSION = '1.2';
-    const ICONS = ['apple', 'banana', 'cherry', 'grape', 'ghost', 'heart', 'star', 'sun'];
-    const STORAGE_KEY = 'memory_game_ranking_v1'; // 기존 기록 유지를 위해 키 그대로 사용
-    const MAX_RECORDS = 50;
-    const TOP_N = 5;
-    const apiKey = ""; // Gemini Canvas 환경에서는 자동 주입, 비어 있으면 브라우저 TTS 사용
+        let cards = [...icons, ...icons];
+        let flippedCards = [];
+        let matchedCount = 0;
+        let moveCount = 0;
+        let timer = 0;
+        let timerInterval = null;
+        let isProcessing = false;
+        let currentUser = { team: '', name: '' };
+        
+        // 음성 지원 상태 및 캐시
+        let isSoundEnabled = true;
+        let currentAudio = null;
+        const audioCache = new Map();
 
-    const $ = (id) => document.getElementById(id);
-
-    // ===== 상태 =====
-    const state = {
-        user: { studentId: '', name: '' },
-        flipped: [],
-        matched: 0,
-        moves: 0,
-        seconds: 0,
-        timerId: null,
-        locked: false,
-        sound: true,
-    };
-
-    // ===== 유틸 =====
-    const refreshIcons = () => window.lucide && lucide.createIcons();
-
-    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-
-    const formatTime = (sec) =>
-        `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-
-    function shuffle(array) {
-        const arr = [...array];
-        for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-    }
-
-    // ===== 음성 안내 =====
-    let currentAudio = null;
-    let speakToken = 0;
-    const audioCache = new Map();
-
-    function stopSpeech() {
-        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    }
-
-    function browserSpeak(text) {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'ko-KR';
-        u.pitch = 1.25;
-        u.rate = 1.1;
-        window.speechSynthesis.speak(u);
-    }
-
-    function playUrl(url) {
-        const audio = new Audio(url);
-        currentAudio = audio;
-        return audio.play();
-    }
-
-    function pcmToWav(pcm16, sampleRate) {
-        const dataSize = pcm16.length * 2;
-        const buffer = new ArrayBuffer(44 + dataSize);
-        const v = new DataView(buffer);
-        const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-        str(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); str(8, 'WAVE');
-        str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-        v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
-        v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-        str(36, 'data'); v.setUint32(40, dataSize, true);
-        for (let i = 0, o = 44; i < pcm16.length; i++, o += 2) v.setInt16(o, pcm16[i], true);
-        return new Blob([buffer], { type: 'audio/wav' });
-    }
-
-    async function fetchGeminiTts(text) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
-        const payload = {
-            contents: [{ parts: [{ text: `밝고 명랑하고 신나는 목소리로 경쾌하게 말해줘: ${text}` }] }],
-            generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } } }
+        // Lucide 아이콘 렌더링 헬퍼
+        function refreshIcons() {
+            if (window.lucide) {
+                lucide.createIcons();
             }
-        };
-        let delay = 1000;
-        for (let i = 0; i < 3; i++) {
+        }
+
+        // 음성 안내 토글
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            const icon = document.getElementById('sound-icon');
+            if (isSoundEnabled) {
+                btn.classList.remove('text-slate-400');
+                btn.classList.add('text-blue-600');
+                icon.setAttribute('data-lucide', 'volume-2');
+                speakCheerfully("음성 안내가 켜졌습니다!");
+            } else {
+                btn.classList.remove('text-blue-600');
+                btn.classList.add('text-slate-400');
+                icon.setAttribute('data-lucide', 'volume-x');
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                }
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+            refreshIcons();
+        }
+
+        // Base64 -> ArrayBuffer 변환
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Signed PCM16 -> WAV Blob 변환
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const byteRate = sampleRate * numChannels * 2;
+            const blockAlign = numChannels * 2;
+            const dataSize = pcm16.length * 2;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        // 지수 백오프를 적용한 fetch 호출
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status !== 429 && response.status < 500) break;
+                } catch (err) {
+                    if (i === maxRetries - 1) throw err;
+                }
+                await new Promise(res => setTimeout(res, delay));
+                delay *= 2;
+            }
+            throw new Error("TTS API 요청 실패");
+        }
+
+        // 브라우저 기본 TTS 폴백 (밝고 경쾌한 톤)
+        function fallbackBrowserSpeak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ko-KR';
+            utterance.pitch = 1.25;
+            utterance.rate = 1.1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Gemini TTS API를 이용한 밝고 명랑한 음성 출력
+        async function speakCheerfully(text) {
+            if (!isSoundEnabled) return;
+
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+
+            if (audioCache.has(text)) {
+                const audio = new Audio(audioCache.get(text));
+                currentAudio = audio;
+                audio.play().catch(() => {});
+                return;
+            }
+
             try {
-                const res = await fetch(url, {
+                const payload = {
+                    contents: [{
+                        parts: [{ text: `밝고 명랑하고 신나는 목소리로 경쾌하게 말해줘: ${text}` }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Zephyr" }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                const response = await fetchWithRetry(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                if (res.ok) {
-                    const json = await res.json();
-                    const part = json?.candidates?.[0]?.content?.parts?.[0];
-                    const data = part?.inlineData?.data;
-                    const mime = part?.inlineData?.mimeType || '';
-                    if (!data || !mime.startsWith('audio/')) return null;
-                    const rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || '24000', 10);
-                    const bin = atob(data);
-                    const bytes = new Uint8Array(bin.length);
-                    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-                    return URL.createObjectURL(pcmToWav(new Int16Array(bytes.buffer), rate));
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const rateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    audioCache.set(text, audioUrl);
+                    if (!isSoundEnabled) return;
+
+                    const audio = new Audio(audioUrl);
+                    currentAudio = audio;
+                    await audio.play();
+                } else {
+                    fallbackBrowserSpeak(text);
                 }
-                if (res.status !== 429 && res.status < 500) return null; // 재시도 의미 없는 오류
-            } catch (_) { /* 네트워크 오류 → 재시도 */ }
-            await new Promise((r) => setTimeout(r, delay));
-            delay *= 2;
+            } catch (e) {
+                fallbackBrowserSpeak(text);
+            }
         }
-        return null;
-    }
 
-    async function speak(text) {
-        if (!state.sound) return;
-        const token = ++speakToken; // 더 최근 요청이 오면 이전 응답은 무시
-        stopSpeech();
-
-        if (audioCache.has(text)) {
-            playUrl(audioCache.get(text)).catch(() => {});
-            return;
+        // 배열 셔플 (Fisher-Yates 알고리즘)
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
         }
-        if (!apiKey) { browserSpeak(text); return; }
 
-        const url = await fetchGeminiTts(text);
-        if (token !== speakToken || !state.sound) return;
-        if (url) {
-            audioCache.set(text, url);
-            playUrl(url).catch(() => browserSpeak(text));
-        } else {
-            browserSpeak(text);
+        // 게임 시작 버튼 클릭
+        function startGame() {
+            const teamInput = document.getElementById('user-team');
+            const nameInput = document.getElementById('user-name');
+            const errorMsg = document.getElementById('login-error');
+
+            const team = teamInput.value.trim();
+            const name = nameInput.value.trim();
+
+            if (!team || !name) {
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            errorMsg.classList.add('hidden');
+
+            currentUser = { team: team, name: name };
+            document.getElementById('display-info').textContent = `${team} ${name}`;
+
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('game-section').classList.remove('hidden');
+
+            resetGame();
+            speakCheerfully(`${name}님, 환영해요! 신나는 기억력 게임을 시작해 볼까요?`);
         }
-    }
 
-    function renderSoundButton() {
-        const btn = $('sound-toggle-btn');
-        btn.classList.toggle('text-blue-600', state.sound);
-        btn.classList.toggle('text-slate-400', !state.sound);
-        btn.innerHTML = `<i data-lucide="${state.sound ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
-        refreshIcons();
-    }
-
-    function toggleSound() {
-        state.sound = !state.sound;
-        renderSoundButton();
-        if (state.sound) speak('음성 안내가 켜졌습니다!');
-        else stopSpeech();
-    }
-
-    // ===== 타이머 =====
-    function stopTimer() {
-        clearInterval(state.timerId);
-        state.timerId = null;
-    }
-
-    function startTimer() {
-        stopTimer();
-        state.timerId = setInterval(() => {
-            state.seconds++;
-            $('timer').textContent = formatTime(state.seconds);
-        }, 1000);
-    }
-
-    // ===== 랭킹 =====
-    const compareRecords = (a, b) =>
-        Number(a.moves) - Number(b.moves) ||
-        Number(a.time) - Number(b.time) ||
-        Number(a.timestamp) - Number(b.timestamp);
-
-    function loadRecords() {
-        try {
-            const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-            return Array.isArray(raw) ? raw.sort(compareRecords) : [];
-        } catch (e) {
-            console.error('순위 데이터 로드 오류:', e);
-            return [];
+        // 나가기 (로그인 화면으로 복귀)
+        function exitGame() {
+            clearInterval(timerInterval);
+            document.getElementById('game-section').classList.add('hidden');
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            updateRankingDisplay();
         }
-    }
 
-    function saveRecord() {
-        const ts = Date.now();
-        const records = loadRecords();
-        records.push({
-            studentId: state.user.studentId,
-            name: state.user.name,
-            moves: state.moves,
-            time: state.seconds,
-            timestamp: ts
-        });
-        records.sort(compareRecords);
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, MAX_RECORDS)));
-        } catch (e) {
-            console.error('순위 저장 오류:', e);
-        }
-        return ts;
-    }
+        // 카드 보드 생성
+        function createBoard() {
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            const shuffledCards = shuffle(cards);
 
-    function rankOf(timestamp) {
-        return loadRecords().findIndex((r) => r.timestamp === timestamp) + 1;
-    }
-
-    function renderRankings() {
-        const records = loadRecords();
-        let html;
-        if (records.length === 0) {
-            html = `<p class="text-slate-400 italic text-xs py-2 text-center">아직 등록된 기록이 없습니다. 첫 번째 주인공이 되어보세요!</p>`;
-        } else {
-            const rankColors = ['text-yellow-500', 'text-slate-400', 'text-amber-600'];
-            html = records.slice(0, TOP_N).map((rec, i) => {
-                const isMe = state.user.studentId && state.user.studentId === rec.studentId && state.user.name === rec.name;
-                const sid = String(rec.studentId);
-                const maskedId = sid.length > 4 ? sid.slice(-4) : sid;
-                return `
-                    <div class="flex items-center justify-between border-b ${isMe ? 'bg-blue-50/80 border-blue-100' : 'border-slate-50'} py-1.5 px-2 rounded-lg">
-                        <div class="flex items-center gap-2.5">
-                            <span class="font-bold ${rankColors[i] || 'text-slate-400'} w-6 text-xs">${i + 1}위</span>
-                            <span class="font-semibold text-slate-700 text-xs sm:text-sm">${escapeHtml(rec.name)}
-                                <span class="text-slate-400 font-normal text-xs">(${escapeHtml(maskedId)})</span></span>
+            shuffledCards.forEach((iconName) => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'perspective w-full h-full';
+                cardWrapper.innerHTML = `
+                    <div class="card-inner" data-icon="${iconName}" onclick="handleCardClick(this)">
+                        <div class="card-back">
+                            <i data-lucide="help-circle" class="w-7 h-7 opacity-35"></i>
                         </div>
-                        <div class="text-xs text-slate-500">
-                            <span class="font-bold text-blue-600">${Number(rec.moves)}회</span> · ${formatTime(Number(rec.time))}
+                        <div class="card-front text-blue-600">
+                            <i data-lucide="${iconName}" class="w-9 h-9"></i>
                         </div>
-                    </div>`;
-            }).join('');
+                    </div>
+                `;
+                board.appendChild(cardWrapper);
+            });
+            refreshIcons();
         }
-        $('ranking-list').innerHTML = html;
-        $('login-ranking-list').innerHTML = html;
-    }
 
-    // 기록 초기화 (두 번 클릭 확인)
-    let confirmTimeout = null;
-    function resetClearButton(btn) {
-        btn.textContent = '기록 초기화';
-        btn.classList.remove('text-red-600', 'font-bold');
-        delete btn.dataset.confirm;
-    }
-    function clearRankings(e) {
-        const btn = e.currentTarget;
-        if (!btn.dataset.confirm) {
-            btn.textContent = '정말 삭제할까요? (클릭)';
-            btn.classList.add('text-red-600', 'font-bold');
-            btn.dataset.confirm = '1';
-            confirmTimeout = setTimeout(() => resetClearButton(btn), 3000);
-            return;
+        // 타이머 제어
+        function startTimer() {
+            clearInterval(timerInterval);
+            timer = 0;
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timer++;
+                updateTimerDisplay();
+            }, 1000);
         }
-        clearTimeout(confirmTimeout);
-        localStorage.removeItem(STORAGE_KEY);
-        resetClearButton(btn);
-        renderRankings();
-    }
 
-    // ===== 게임 =====
-    function createBoard() {
-        const board = $('game-board');
-        board.innerHTML = '';
-        shuffle([...ICONS, ...ICONS]).forEach((icon) => {
-            const wrap = document.createElement('div');
-            wrap.className = 'perspective w-full h-full';
-            wrap.innerHTML = `
-                <div class="card-inner" data-icon="${icon}">
-                    <div class="card-back"><i data-lucide="circle-help" class="w-7 h-7 opacity-35"></i></div>
-                    <div class="card-front text-blue-600"><i data-lucide="${icon}" class="w-9 h-9"></i></div>
-                </div>`;
-            board.appendChild(wrap);
-        });
-        refreshIcons();
-    }
-
-    function onCardClick(card) {
-        if (state.locked || card.classList.contains('flipped') || card.parentElement.classList.contains('matched')) return;
-
-        if (!state.timerId && state.moves === 0 && state.flipped.length === 0) startTimer();
-
-        card.classList.add('flipped');
-        state.flipped.push(card);
-
-        if (state.flipped.length === 2) {
-            state.moves++;
-            $('moves').textContent = state.moves;
-            checkMatch();
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timer / 60).toString().padStart(2, '0');
+            const seconds = (timer % 60).toString().padStart(2, '0');
+            document.getElementById('timer').textContent = `${minutes}:${seconds}`;
         }
-    }
 
-    function checkMatch() {
-        state.locked = true;
-        const [a, b] = state.flipped;
-
-        if (a.dataset.icon === b.dataset.icon) {
-            state.matched++;
-            $('matches').textContent = `${state.matched} / ${ICONS.length}`;
-            const done = state.matched === ICONS.length;
-
-            if (!done) {
-                const cheers = ['정답이에요! 정말 잘했어요!', '와우, 대단해요!', '멋져요! 짝을 찾았어요!'];
-                speak(cheers[state.matched % cheers.length]);
-            } else {
-                stopTimer(); // 마지막 짝을 맞춘 순간 시간 고정
+        // 카드 클릭 처리
+        function handleCardClick(cardInner) {
+            if (isProcessing || cardInner.classList.contains('flipped') || cardInner.parentElement.classList.contains('matched')) {
+                return;
             }
 
-            setTimeout(() => {
-                a.parentElement.classList.add('matched');
-                b.parentElement.classList.add('matched');
-                state.flipped = [];
-                state.locked = false;
-                if (done) gameComplete();
-            }, 400);
-        } else {
-            speak('아쉬워요, 다시 한 번 기억해 봐요!');
-            setTimeout(() => {
-                a.classList.remove('flipped');
-                b.classList.remove('flipped');
-                state.flipped = [];
-                state.locked = false;
-            }, 850);
+            // 첫 카드를 클릭할 때 타이머 시작
+            if (moveCount === 0 && flippedCards.length === 0 && timer === 0 && !timerInterval) {
+                startTimer();
+            }
+
+            cardInner.classList.add('flipped');
+            flippedCards.push(cardInner);
+
+            if (flippedCards.length === 2) {
+                moveCount++;
+                document.getElementById('moves').textContent = moveCount;
+                checkMatch();
+            }
         }
-    }
 
-    function gameComplete() {
-        stopTimer();
-        const ts = saveRecord();
-        renderRankings();
-        const rank = rankOf(ts);
-        const rankText = rank > 0
-            ? `현재 <b class="text-blue-600">${rank}위</b> 기록입니다!`
-            : `상위 ${MAX_RECORDS}위 밖의 기록이에요. 다시 도전해 보세요!`;
+        // 두 카드 일치 확인
+        function checkMatch() {
+            isProcessing = true;
+            const [card1, card2] = flippedCards;
+            const isMatch = card1.dataset.icon === card2.dataset.icon;
 
-        speak(`축하합니다 ${state.user.name}님! 총 ${state.moves}번 만에 모든 그림을 맞췄어요! 정말 최고예요!`);
+            if (isMatch) {
+                matchedCount++;
+                document.getElementById('matches').textContent = `${matchedCount} / ${icons.length}`;
+                
+                if (matchedCount < icons.length) {
+                    const cheers = ["정답이에요! 정말 잘했어요!", "와우, 대단해요!", "멋져요! 짝을 찾았어요!"];
+                    speakCheerfully(cheers[matchedCount % cheers.length]);
+                }
 
-        $('final-stats').innerHTML = `
-            <div class="bg-blue-50 text-blue-700 font-bold text-lg py-2.5 px-4 rounded-xl mt-2">
-                ${state.moves}회 시도 · ${formatTime(state.seconds)}
-            </div>
-            <p class="text-sm text-slate-600 mt-3">${rankText}</p>
-            <p class="text-xs text-slate-400 mt-1">기록이 명예의 전당에 자동 반영되었습니다.</p>`;
-        $('modal').classList.add('open');
-    }
+                setTimeout(() => {
+                    card1.parentElement.classList.add('matched');
+                    card2.parentElement.classList.add('matched');
+                    flippedCards = [];
+                    isProcessing = false;
 
-    function resetGame() {
-        stopTimer();
-        Object.assign(state, { flipped: [], matched: 0, moves: 0, seconds: 0, locked: false });
-        $('moves').textContent = '0';
-        $('matches').textContent = `0 / ${ICONS.length}`;
-        $('timer').textContent = '00:00';
-        $('modal').classList.remove('open');
-        renderRankings();
-        createBoard();
-    }
-
-    function showGame(show) {
-        $('login-screen').classList.toggle('hidden', show);
-        $('game-section').classList.toggle('hidden', !show);
-        $('game-section').classList.toggle('flex', show);
-    }
-
-    function startGame(e) {
-        e.preventDefault();
-        const sid = $('user-student-id').value.trim();
-        const name = $('user-name').value.trim();
-        if (!sid || !name) {
-            $('login-error').classList.remove('hidden');
-            return;
+                    if (matchedCount === icons.length) {
+                        gameComplete();
+                    }
+                }, 400);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    isProcessing = false;
+                }, 850);
+                speakCheerfully("아쉬워요, 다시 한 번 기억해 봐요!");
+            }
         }
-        $('login-error').classList.add('hidden');
 
-        state.user = { studentId: sid, name };
-        $('display-info').textContent = `${sid} ${name}`;
-        showGame(true);
-        resetGame();
-        speak(`${name}님, 환영해요! 신나는 기억력 게임을 시작해 볼까요?`);
-    }
+        // 로컬 스토리지에서 순위 불러오기 및 정렬
+        function getSortedRecords() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const records = raw ? JSON.parse(raw) : [];
+                return records.sort((a, b) => Number(a.moves) - Number(b.moves) || Number(a.time) - Number(b.time));
+            } catch (e) {
+                console.error("순위 데이터 로드 오류:", e);
+                return [];
+            }
+        }
 
-    function exitGame() {
-        stopTimer();
-        stopSpeech();
-        $('modal').classList.remove('open');
-        showGame(false);
-        renderRankings();
-    }
+        // 새 기록 저장
+        function saveRecord() {
+            const records = getSortedRecords();
+            records.push({
+                team: currentUser.team,
+                name: currentUser.name,
+                moves: Number(moveCount),
+                time: Number(timer),
+                timestamp: Date.now()
+            });
+            records.sort((a, b) => Number(a.moves) - Number(b.moves) || Number(a.time) - Number(b.time));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, 50)));
+        }
 
-    // ===== 이벤트 연결 =====
-    $('login-form').addEventListener('submit', startGame);
-    $('clear-btn').addEventListener('click', clearRankings);
-    $('sound-toggle-btn').addEventListener('click', toggleSound);
-    $('game-board').addEventListener('click', (e) => {
-        const card = e.target.closest('.card-inner');
-        if (card) onCardClick(card);
-    });
-    document.querySelectorAll('[data-action="reset"]').forEach((b) => b.addEventListener('click', resetGame));
-    document.querySelectorAll('[data-action="exit"]').forEach((b) => b.addEventListener('click', exitGame));
+        // 순위표 UI 자동 갱신
+        function updateRankingDisplay() {
+            const records = getSortedRecords();
+            const containers = [
+                document.getElementById('ranking-list'),
+                document.getElementById('login-ranking-list')
+            ];
 
-    // 다른 탭에서 기록이 바뀌면 동기화
-    window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) renderRankings(); });
+            let html = '';
+            if (records.length === 0) {
+                html = `<p class="text-slate-400 italic text-xs py-2 text-center">아직 등록된 기록이 없습니다. 첫 번째 주인공이 되어보세요!</p>`;
+            } else {
+                html = records.slice(0, 5).map((rec, index) => {
+                    const rankColors = ['text-yellow-500', 'text-slate-400', 'text-amber-600'];
+                    const rankClass = rankColors[index] || 'text-slate-400';
+                    const recTeam = rec.team || rec.studentId || '';
+                    const isMe = currentUser.team === recTeam && currentUser.name === rec.name;
+                    const rowBg = isMe ? 'bg-blue-50/80 border-blue-100' : 'border-slate-50';
 
-    // 초기화
-    window.addEventListener('DOMContentLoaded', () => {
-        renderSoundButton();
-        renderRankings();
-        refreshIcons();
-    });
-    console.info(`기억력 게임 v${APP_VERSION}`);
-})();
-</script>
+                    return `
+                        <div class="flex items-center justify-between border-b ${rowBg} py-1.5 px-2 rounded-lg">
+                            <div class="flex items-center gap-2.5">
+                                <span class="font-bold ${rankClass} w-6 text-xs">${index + 1}위</span>
+                                <span class="font-semibold text-slate-700 text-xs sm:text-sm">${rec.name} <span class="text-slate-400 font-normal text-xs">(${recTeam})</span></span>
+                            </div>
+                            <div class="text-xs text-slate-500">
+                                <span class="font-bold text-blue-600">${rec.moves}회</span> · ${rec.time}초
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            containers.forEach(el => {
+                if (el) el.innerHTML = html;
+            });
+        }
+
+        // 기록 초기화 기능 (인라인 확인)
+        let resetConfirmTimeout = null;
+        function clearRankings() {
+            const btn = event.target;
+            if (btn.dataset.confirm !== 'true') {
+                btn.textContent = '정말 삭제할까요? (클릭)';
+                btn.classList.add('text-red-600', 'font-bold');
+                btn.dataset.confirm = 'true';
+                resetConfirmTimeout = setTimeout(() => {
+                    btn.textContent = '기록 초기화';
+                    btn.classList.remove('text-red-600', 'font-bold');
+                    btn.dataset.confirm = 'false';
+                }, 3000);
+                return;
+            }
+            clearTimeout(resetConfirmTimeout);
+            localStorage.removeItem(STORAGE_KEY);
+            btn.textContent = '기록 초기화';
+            btn.classList.remove('text-red-600', 'font-bold');
+            btn.dataset.confirm = 'false';
+            updateRankingDisplay();
+        }
+
+        // 게임 클리어 처리
+        function gameComplete() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            saveRecord();
+            updateRankingDisplay();
+
+            speakCheerfully(`축하합니다 ${currentUser.name}님! 총 ${moveCount}번 만에 모든 그림을 맞췄어요! 정말 최고예요!`);
+
+            const timeStr = document.getElementById('timer').textContent;
+            document.getElementById('final-stats').innerHTML = `
+                <div class="bg-blue-50 text-blue-700 font-bold text-lg py-2.5 px-4 rounded-xl mt-2">
+                    ${moveCount}회 시도 · ${timeStr}
+                </div>
+                <p class="text-xs text-slate-500 mt-2">기록이 명예의 전당에 자동 반영되었습니다!</p>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        // 게임 리셋
+        function resetGame() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            moveCount = 0;
+            matchedCount = 0;
+            timer = 0;
+            flippedCards = [];
+            isProcessing = false;
+
+            document.getElementById('moves').textContent = '0';
+            document.getElementById('matches').textContent = `0 / ${icons.length}`;
+            document.getElementById('timer').textContent = '00:00';
+            document.getElementById('modal').classList.add('hidden');
+
+            updateRankingDisplay();
+            createBoard();
+        }
+
+        // 다른 창/탭에서 기록이 갱신될 때도 실시간 동기화
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEY) {
+                updateRankingDisplay();
+            }
+        });
+
+        // 페이지 로드 시 초기화
+        window.onload = () => {
+            refreshIcons();
+            updateRankingDisplay();
+        };
+    </script>
 </body>
 </html>
